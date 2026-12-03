@@ -19,8 +19,35 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-// The single emoji: U+1FAA6 HEADSTONE.
-const EMOJI = "\u{1FAA6}";
+// The entry: exactly one emoji, U+1FAA6 HEADSTONE (🪦).
+const ENTRY = "\u{1FAA6}";
+
+// Runtime guard: ENTRY must be exactly one code point and exactly one
+// extended grapheme cluster, and must satisfy the gate of 1–280
+// characters (not whitespace-only). Any future edit that breaks the
+// "exactly one emoji" contract fails loudly here instead of writing
+// a bad entry.
+const codePoints = [...ENTRY];
+if (codePoints.length !== 1) {
+  throw new Error(
+    `ENTRY must be exactly one code point, got ${codePoints.length}`,
+  );
+}
+// Pin the exact emoji: the chosen entry is U+1FAA6 HEADSTONE, nothing else.
+if (codePoints[0].codePointAt(0) !== 0x1faa6) {
+  throw new Error("ENTRY must be U+1FAA6 HEADSTONE");
+}
+const graphemes = [
+  ...new Intl.Segmenter("en", { granularity: "grapheme" }).segment(ENTRY),
+];
+if (graphemes.length !== 1) {
+  throw new Error(
+    `ENTRY must be exactly one extended grapheme cluster, got ${graphemes.length}`,
+  );
+}
+if (ENTRY.length < 1 || ENTRY.length > 280 || ENTRY.trim().length === 0) {
+  throw new Error("ENTRY fails the 1–280 character gate");
+}
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR;
 if (!outDir) {
@@ -28,4 +55,4 @@ if (!outDir) {
 }
 
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), EMOJI, "utf8");
+writeFileSync(join(outDir, "entry.txt"), ENTRY, "utf8");
